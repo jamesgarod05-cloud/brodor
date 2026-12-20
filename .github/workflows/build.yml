@@ -1,0 +1,35 @@
+name: Meluna 3D Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import and validate project
+        run: godot --headless --editor --path . --quit
+      - name: Headless startup smoke test
+        run: timeout 20s godot --headless --path . --quit-after 5
+
+  android-export:
+    runs-on: ubuntu-latest
+    needs: validate
+    if: ${{ hashFiles('export_presets.cfg') != '' }}
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Export Android APK
+        run: |
+          mkdir -p build
+          godot --headless --path . --export-debug "Android" build/meluna3d.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meluna3d-android
+          path: build/meluna3d.apk
